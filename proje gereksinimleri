@@ -1,0 +1,459 @@
+We are developing a Computer Engineering graduation project called:
+
+**Fabric Defect Detection**
+
+The goal of the project is to build a real-time computer vision system for detecting textile/fabric defects during printing or production.
+
+The initial defect classes will be:
+
+- `oil_stain` — oil stain
+- `dye_stain` — dye / ink stain
+- `tear` — tear / physical damage
+
+Later stages may include additional defects, segmentation, live camera processing, database logging, and a dashboard, but DO NOT implement those yet.
+
+For now, only prepare a clean, professional Python development environment and initial project infrastructure.
+
+---
+
+# 1. Python Version
+
+The project must use:
+
+```text
+Python 3.11
+```
+
+Create a `.python-version` file in the project root containing:
+
+```text
+3.11
+```
+
+Do not upgrade the project to Python 3.12, 3.13, or 3.14 unless explicitly requested later.
+
+Python 3.11 is intentionally selected for compatibility and stability with PyTorch, Ultralytics, OpenCV, and related computer vision libraries.
+
+---
+
+# 2. Deep Learning Models
+
+The project will experimentally compare:
+
+```text
+YOLO11n
+vs
+YOLO26n
+```
+
+Both models must eventually be trained and evaluated using exactly the same dataset split and equivalent training settings.
+
+The purpose is to compare:
+
+- Precision
+- Recall
+- F1 Score
+- mAP@50
+- mAP@50-95
+- inference time
+- FPS
+- model size
+
+However:
+
+DO NOT start model training yet.
+
+For now, only prepare the environment so that both models can later be used.
+
+---
+
+# 3. Ultralytics
+
+Use:
+
+```text
+ultralytics==8.4.172
+```
+
+This version is selected because the project requires support for both YOLO11 and YOLO26.
+
+---
+
+# 4. Base requirements.txt
+
+Create a `requirements.txt` file with the following initial dependencies:
+
+```text
+ultralytics==8.4.172
+
+opencv-python>=4.10,<5
+numpy>=1.26,<3
+
+pandas>=2.2,<3
+matplotlib>=3.9,<4
+scikit-learn>=1.5,<2
+
+albumentations>=2.0,<3
+PyYAML>=6.0,<7
+tqdm>=4.66,<5
+```
+
+Do not add unnecessary web, database, frontend, or backend dependencies at this stage.
+
+Specifically, DO NOT add yet:
+
+```text
+fastapi
+uvicorn
+streamlit
+flask
+django
+sqlalchemy
+psycopg
+postgresql-related packages
+```
+
+Those will be introduced only when needed.
+
+Keep the environment minimal.
+
+---
+
+# 5. PyTorch
+
+Do NOT pin `torch`, `torchvision`, or `torchaudio` inside the main `requirements.txt` for now.
+
+PyTorch installation depends on the machine's available hardware and CUDA version.
+
+Before installing PyTorch, create or provide a small environment-check command/script that reports:
+
+- operating system
+- Python version
+- whether an NVIDIA GPU is available
+- GPU model if available
+- NVIDIA driver/CUDA information if detectable
+
+On Windows, commands such as:
+
+```powershell
+nvidia-smi
+python --version
+```
+
+may be used.
+
+If an NVIDIA GPU is available, recommend the appropriate official CUDA-enabled PyTorch installation.
+
+If no compatible GPU is available, use the official CPU version.
+
+Do not guess the CUDA version.
+
+Do not hardcode a CUDA-specific PyTorch package before checking the system.
+
+---
+
+# 6. Virtual Environment
+
+The project must use a local virtual environment called:
+
+```text
+.venv
+```
+
+For Windows, the intended setup is:
+
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+If `py -3.11` is unavailable, detect the available Python installation and clearly report the issue rather than silently using another Python version.
+
+After activation, verify:
+
+```powershell
+python --version
+```
+
+It must show Python 3.11.x.
+
+---
+
+# 7. .gitignore
+
+Create or update `.gitignore`.
+
+It should include at minimum:
+
+```gitignore
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+
+# Environment variables
+.env
+.env.*
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Model weights
+*.pt
+*.onnx
+*.engine
+*.torchscript
+
+# Ultralytics outputs
+runs/
+
+# Generated outputs
+outputs/
+
+# Raw/local datasets
+data/raw/
+data/processed/
+
+# Logs
+*.log
+logs/
+```
+
+Do not commit virtual environments, model weights, generated training runs, or large datasets to Git.
+
+---
+
+# 8. Initial Project Structure
+
+Prepare this initial folder structure:
+
+```text
+fabric-defect-detection/
+│
+├── .gitignore
+├── .python-version
+├── README.md
+├── requirements.txt
+│
+├── data/
+│   ├── raw/
+│   ├── interim/
+│   └── processed/
+│
+├── datasets/
+│
+├── models/
+│
+├── notebooks/
+│
+├── src/
+│   ├── data/
+│   ├── training/
+│   ├── inference/
+│   └── utils/
+│
+├── tests/
+│
+├── outputs/
+│
+└── docs/
+```
+
+Because Git does not track empty directories, add `.gitkeep` only where necessary.
+
+Do not create dozens of placeholder Python files just to fill the folders.
+
+Keep the repository clean.
+
+---
+
+# 9. Code Quality
+
+Follow these principles from the beginning:
+
+- Python code should follow PEP 8.
+- Prefer type hints where reasonable.
+- Avoid hardcoded machine-specific absolute paths.
+- Use `pathlib.Path` for filesystem paths.
+- Do not place all logic into one giant script.
+- Do not introduce unnecessary abstractions.
+- Do not use a complex enterprise architecture.
+- Keep the graduation project understandable and presentable.
+- Every new dependency must have a clear reason.
+- Avoid premature optimization.
+
+---
+
+# 10. Environment Verification Script
+
+Create:
+
+```text
+src/utils/check_environment.py
+```
+
+The script should safely print information such as:
+
+```text
+Fabric Defect Detection - Environment Check
+
+Python: 3.11.x
+Operating System: Windows
+Ultralytics: 8.4.172
+OpenCV: x.x.x
+NumPy: x.x.x
+
+PyTorch installed: Yes/No
+PyTorch version: ...
+CUDA available: True/False
+CUDA version: ...
+GPU: ...
+
+YOLO11 available: Yes/No
+YOLO26 available: Yes/No
+```
+
+The script must not crash simply because PyTorch, CUDA, or one optional dependency is missing.
+
+Use defensive imports / exception handling where appropriate.
+
+---
+
+# 11. YOLO Smoke Test
+
+After the environment has been correctly installed, create a very small smoke-test script:
+
+```text
+src/inference/yolo_smoke_test.py
+```
+
+Its purpose is ONLY to confirm that Ultralytics can instantiate the two model families.
+
+Eventually we want to test:
+
+```python
+from ultralytics import YOLO
+
+model_11 = YOLO("yolo11n.pt")
+model_26 = YOLO("yolo26n.pt")
+```
+
+However, do not silently download large files or modify the repository unexpectedly.
+
+If model weights are automatically downloaded during the smoke test, ensure they are ignored by Git.
+
+The smoke test should clearly report success/failure for each model.
+
+Do not perform model training.
+
+---
+
+# 12. README
+
+Create or update `README.md`.
+
+For now it should briefly contain:
+
+```text
+# Fabric Defect Detection
+
+Computer Engineering Graduation Project
+
+Real-time computer vision system for detecting textile surface defects such as:
+
+- Oil stains
+- Dye / ink stains
+- Tears / physical damage
+
+## Planned Model Comparison
+
+- YOLO11n
+- YOLO26n
+
+## Python
+
+Python 3.11
+
+## Current Project Phase
+
+Environment setup and project infrastructure.
+```
+
+Also include installation instructions for Windows.
+
+Do not write claims about model accuracy because no experiments have been performed yet.
+
+---
+
+# 13. Important Restrictions
+
+At this stage:
+
+DO NOT:
+
+- download a fabric dataset
+- train YOLO
+- create fake accuracy results
+- create a database
+- create a dashboard
+- create a FastAPI backend
+- create a frontend
+- implement live webcam detection
+- implement segmentation
+- introduce Docker
+- introduce PostgreSQL
+- introduce unnecessary dependencies
+- fabricate experimental results
+
+We are currently completing only:
+
+```text
+SPRINT 1 — Environment and Repository Setup
+```
+
+---
+
+# 14. Expected Result
+
+At the end of this task, the repository should have:
+
+```text
+[✓] Python 3.11 target defined
+[✓] .python-version
+[✓] .venv setup instructions
+[✓] requirements.txt
+[✓] .gitignore
+[✓] clean folder structure
+[✓] environment-check script
+[✓] YOLO11 / YOLO26 smoke-test script
+[✓] basic README
+```
+
+Do not move to dataset preparation or training.
+
+Finally, provide me with:
+
+1. A summary of every file you created or modified.
+2. Any compatibility problem you found.
+3. The detected Python version.
+4. Whether an NVIDIA GPU was detected.
+5. Whether CUDA is available.
+6. The exact PyTorch installation command appropriate for this machine, but only after detecting the hardware.
+7. Whether YOLO11n and YOLO26n can both be instantiated successfully.
+8. The exact commands I should run to verify the setup locally.
