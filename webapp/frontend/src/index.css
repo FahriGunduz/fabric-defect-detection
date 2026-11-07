@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Light theme */
+    --background: 216 33% 97%;
+    --foreground: 222 47% 11%;
+    --surface: 0 0% 100%;
+    --surface-2: 216 30% 95%;
+    --border: 216 22% 87%;
+    --input: 216 22% 84%;
+    --ring: 190 90% 38%;
+    --muted: 216 26% 93%;
+    --muted-foreground: 217 15% 40%;
+    --primary: 191 92% 34%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 216 30% 93%;
+    --accent-foreground: 222 47% 11%;
+    --success: 152 62% 34%;
+    --warning: 32 92% 40%;
+    --danger: 354 70% 48%;
+    --m11: 191 92% 34%;
+    --m26: 262 62% 55%;
+    --truth: 152 62% 34%;
+    --highlight: 0 0% 100%;
+    --shadow: 220 40% 60%;
+  }
+  .dark {
+    /* Default: deep navy / anthracite with cyan accent */
+    --background: 222 47% 5%;
+    --foreground: 214 32% 93%;
+    --surface: 222 40% 8%;
+    --surface-2: 221 34% 11%;
+    --border: 219 28% 16%;
+    --input: 219 26% 20%;
+    --ring: 188 86% 53%;
+    --muted: 221 30% 13%;
+    --muted-foreground: 216 16% 62%;
+    --primary: 188 86% 53%;
+    --primary-foreground: 222 47% 6%;
+    --accent: 220 30% 14%;
+    --accent-foreground: 214 32% 93%;
+    --success: 152 60% 50%;
+    --warning: 38 92% 58%;
+    --danger: 354 82% 66%;
+    --m11: 188 86% 53%;
+    --m26: 258 90% 76%;
+    --truth: 152 60% 50%;
+    --highlight: 0 0% 100%;
+    --shadow: 222 60% 2%;
+  }
+
+  * { @apply border-border; }
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings: "cv11", "ss01";
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  ::selection { background: hsl(var(--primary) / 0.3); }
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; border-radius: 6px; }
+  h1, h2, h3 { letter-spacing: -0.015em; text-wrap: balance; }
+}
+
+@layer utilities {
+  .num { font-variant-numeric: tabular-nums; }
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: hsl(var(--border)) transparent; }
+  .scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+  .scroll-thin::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 8px; }
+  .grid-bg {
+    background-image: linear-gradient(hsl(var(--border) / 0.45) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--border) / 0.45) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

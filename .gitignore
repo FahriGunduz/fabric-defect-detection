@@ -218,3 +218,64 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------------------
+# Fabric Defect Detection - project-specific rules
+# ---------------------------------------------------------------------------
+
+# Python
+*.pyd
+
+# Virtual environments
+.venv/
+
+# IDE
+.idea/
+.vscode/
+
+# Environment variables
+.env.*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Model weights
+*.pt
+*.onnx
+*.engine
+*.torchscript
+
+# Ultralytics outputs
+runs/
+
+# Generated outputs (folder kept via .gitkeep, contents ignored)
+outputs/*
+!outputs/.gitkeep
+
+# Raw/local datasets (folders kept via .gitkeep, contents ignored)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Logs
+logs/
+
+# Raw ZJU-Leaper dataset (~95k images) - never commit, wherever it is placed
+ZJU-Leaper/
+Dataset/
+*.zip
+
+# Training data / weights / outputs (required by the experiment protocol)
+data/raw/
+data/processed/
+runs/
+outputs/
+
+# FABRIC AI web arayüzü (Node bağımlılıkları ve derleme çıktısı)
+node_modules/
+webapp/frontend/dist/
+
+# Firmaya özel ticari sunumlar (herkese açık depoya gönderilmez)
+docs/hedef_halat_sunum/

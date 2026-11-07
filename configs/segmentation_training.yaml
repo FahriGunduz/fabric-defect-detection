@@ -1,0 +1,38 @@
+# Baseline training configuration shared by YOLO11n-seg and YOLO26n-seg.
+#
+# Both models MUST be trained with exactly these values (fair comparison).
+# No hyperparameter tuning in the baseline experiment. Augmentation is the
+# standard Ultralytics default policy, identical for both models.
+
+seed: 42
+
+epochs: 100
+imgsz: 640
+
+batch: 8
+workers: 2
+
+patience: 20
+
+optimizer: AdamW
+lr0: 0.001
+weight_decay: 0.0005
+
+cos_lr: true
+
+pretrained: true
+deterministic: true
+
+save: true
+save_period: 10
+
+plots: true
+cache: false
+
+# Evaluation settings (same for both models)
+eval:
+  batch: 8
+  conf: 0.001        # Ultralytics' standard low threshold for mAP computation
+  iou: 0.7           # NMS IoU threshold used by Ultralytics validation
+  speed_images: 200  # test images used for the batch-1 latency benchmark
+  speed_warmup: 20

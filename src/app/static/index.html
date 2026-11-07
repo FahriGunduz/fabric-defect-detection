@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kumaş Hata Tespiti</title>
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#ffffff; --panel2:#f0f2f5; --text:#1b1f24; --muted:#5d6672; --line:#dde1e6;
+  --accent:#2f6fde; --ok:#1f9d55; --warn:#c77d0a; --bad:#d23c3c;
+  --m11:#1e8cff; --m26:#f03c3c; --gt:#3cc83c; --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 14px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0f1216; --panel:#171b21; --panel2:#1e232b; --text:#e6e9ee; --muted:#9aa3ae; --line:#2a313b;
+  --accent:#5b93f5; --shadow:0 1px 3px rgba(0,0,0,.4);}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}
+header{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;gap:16px;min-height:62px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:18px;letter-spacing:-.2px}
+.brand small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+nav{display:flex;gap:4px;margin-left:auto}
+nav button{border:0;background:none;color:var(--muted);font:inherit;font-weight:600;padding:9px 14px;border-radius:8px;cursor:pointer}
+nav button.active{background:var(--panel2);color:var(--text)}
+nav button:hover{color:var(--text)}
+.devpill{font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+main{padding:22px 0 60px}
+section.tab{display:none} section.tab.active{display:block}
+h2{font-size:17px;margin:26px 0 12px} h2:first-child{margin-top:0}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+.kpi .v{font-size:26px;font-weight:700;letter-spacing:-.5px}
+.kpi .l{color:var(--muted);font-size:13px}
+.kpi .s{font-size:12.5px;color:var(--muted);margin-top:4px}
+.runs{grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.run h3{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:8px}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+.badge{font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;margin-left:auto}
+.b-run{background:rgba(199,125,10,.15);color:var(--warn)} .b-done{background:rgba(31,157,85,.15);color:var(--ok)}
+.b-none{background:var(--panel2);color:var(--muted)} .b-fail{background:rgba(210,60,60,.15);color:var(--bad)}
+.bar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:13.5px;margin-top:10px}
+.stats span{color:var(--muted)}
+.chartcard{padding:14px 16px}
+.charthead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--muted)}
+.legend b{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+select,input[type=range]{font:inherit}
+select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+svg text{fill:var(--muted);font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:13px}
+td.win{font-weight:700;color:var(--ok)}
+.note{color:var(--muted);font-size:13.5px}
+.empty{padding:26px;text-align:center;color:var(--muted)}
+/* live test */
+.testlayout{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.testlayout{grid-template-columns:1fr}}
+.side .row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.side .row select{flex:1;min-width:0}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-weight:600;border-radius:8px;padding:8px 12px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.55;cursor:default}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:420px;overflow:auto;padding-right:2px}
+.thumbs button{padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;cursor:pointer;background:none;position:relative;aspect-ratio:1}
+.thumbs button.sel{border-color:var(--accent)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs .tag{position:absolute;left:3px;top:3px;font-size:9.5px;font-weight:700;color:#fff;border-radius:4px;padding:0 4px;background:rgba(210,60,60,.9)}
+.thumbs .tag.n{background:rgba(31,157,85,.9)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:16px;text-align:center;color:var(--muted);font-size:13.5px;cursor:pointer;margin-top:12px}
+.drop.over{border-color:var(--accent);color:var(--text)}
+.conf{display:flex;align-items:center;gap:10px;font-size:13.5px;margin:12px 0 4px}
+.conf input{flex:1}
+.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.res img{width:100%;border-radius:8px;display:block;background:var(--panel2);aspect-ratio:1;object-fit:contain;cursor:zoom-in}
+.res h4{margin:0 0 8px;font-size:14.5px;display:flex;align-items:center;gap:7px}
+.res .meta{font-size:13px;margin-top:8px;display:grid;gap:3px}
+.res .meta span{color:var(--muted)}
+.verdict{font-weight:700;font-size:13.5px;margin-top:6px}
+.v-ok{color:var(--ok)} .v-bad{color:var(--bad)} .v-mid{color:var(--warn)}
+.infoline{font-size:14px;margin-bottom:12px;display:flex;gap:16px;flex-wrap:wrap;color:var(--muted)}
+.infoline b{color:var(--text)}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* gallery */
+.gal{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.gal figure{margin:0;cursor:zoom-in}
+.gal img{width:100%;border-radius:8px;display:block;border:1px solid var(--line)}
+.gal figcaption{font-size:12px;color:var(--muted);margin-top:4px;word-break:break-all}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:20;cursor:zoom-out;padding:20px}
+.lightbox.show{display:flex}
+.lightbox img{max-width:100%;max-height:100%;border-radius:6px}
+pre.md{white-space:pre-wrap;font:13px/1.55 Consolas,monospace;background:var(--panel2);padding:14px;border-radius:8px;overflow:auto}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="brand">Kumaş Hata Tespiti<small>YOLO11n-seg ve YOLO26n-seg · ZJU-Leaper · tek sınıf: defect</small></div>
+    <nav>
+      <button data-tab="overview" class="active">Genel Bakış</button>
+      <button data-tab="live">Canlı Test</button>
+      <button data-tab="gallery">Galeri</button>
+    </nav>
+    <span class="devpill" id="device">cihaz: …</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- OVERVIEW -->
+  <section class="tab active" id="tab-overview">
+    <h2>Veri seti</h2>
+    <div class="grid kpis" id="kpis"><div class="card empty">Yükleniyor…</div></div>
+
+    <h2>Eğitim durumu</h2>
+    <div class="grid runs" id="runs"></div>
+
+    <div class="card chartcard" style="margin-top:14px">
+      <div class="charthead">
+        <b>Doğrulama (val) skoru — epoch'a göre</b>
+        <select id="metricSel">
+          <option value="mask_map50_95">Mask mAP50-95</option>
+          <option value="mask_map50">Mask mAP50</option>
+          <option value="box_map50_95">Box mAP50-95</option>
+          <option value="box_map50">Box mAP50</option>
+          <option value="val_seg_loss">Val seg loss</option>
+          <option value="train_seg_loss">Train seg loss</option>
+        </select>
+        <div class="legend"><span><b style="background:var(--m11)"></b>YOLO11n-seg</span><span><b style="background:var(--m26)"></b>YOLO26n-seg</span></div>
+      </div>
+      <div id="chart"></div>
+      <div class="note">Bu skorlar doğrulama setinden. Asıl karşılaştırma, eğitimde hiç kullanılmayan test setinde yapılır (aşağıda).</div>
+    </div>
+
+    <h2>Test seti sonuçları (500 resim)</h2>
+    <div class="card" id="evalbox"></div>
+  </section>
+
+  <!-- LIVE TEST -->
+  <section class="tab" id="tab-live">
+    <div class="testlayout">
+      <div class="card side">
+        <b style="display:block;margin-bottom:10px">1 · Resim seç</b>
+        <div class="row">
+          <select id="fSplit"><option value="test">Test seti</option><option value="val">Doğrulama</option><option value="train">Eğitim</option></select>
+          <select id="fStatus"><option value="">Hepsi</option><option value="defective">Hatalı</option><option value="normal">Normal</option></select>
+        </div>
+        <div class="row">
+          <select id="fGroup"><option value="">Tüm gruplar</option></select>
+          <select id="fPattern"><option value="">Tüm desenler</option></select>
+        </div>
+        <div class="row">
+          <button class="btn" id="randBtn">🎲 Rastgele resim</button>
+          <span class="note" id="countNote" style="align-self:center"></span>
+        </div>
+        <div class="thumbs" id="thumbs"></div>
+        <label class="drop" id="drop">📁 Kendi resminizi sürükleyin ya da tıklayıp seçin
+          <input type="file" id="file" accept="image/*" hidden>
+        </label>
+        <b style="display:block;margin:16px 0 0">2 · Güven eşiği</b>
+        <div class="conf"><input type="range" id="conf" min="0.05" max="0.95" step="0.05" value="0.25"><b id="confV">0.25</b></div>
+        <div class="note">Bu değerin altındaki tahminler gösterilmez.</div>
+      </div>
+
+      <div>
+        <div class="infoline" id="info">Soldan bir resim seçin; iki model aynı resmi yan yana değerlendirecek.</div>
+        <div class="results" id="results"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section class="tab" id="tab-gallery">
+    <h2>Test tahmin örnekleri</h2>
+    <div class="note" style="margin-bottom:10px">Başarılı, yanlış alarm, kaçırılan ve zor desenli örnekler. Panel sırası: orijinal · gerçek etiket (yeşil) · tahmin (kırmızı).</div>
+    <div class="grid gal" id="galSamples"></div>
+    <h2>Veri etiket kontrolü (30 örnek)</h2>
+    <div class="note" style="margin-bottom:10px">Panel sırası: orijinal · üretilen YOLO poligonları · orijinal ZJU maskesi.</div>
+    <div class="grid gal" id="galOverlays"></div>
+  </section>
+</main>
+
+<div class="lightbox" id="lightbox"><img alt=""></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const COLORS = {yolo11n_seg: 'var(--m11)', yolo26n_seg: 'var(--m26)'};
+let OV = null, current = null, IMAGES = [];
+
+// ---------- tabs
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + b.dataset.tab));
+  if (b.dataset.tab === 'gallery') loadGallery();
+});
+
+const fmt = (v, d = 3) => v === null || v === undefined || Number.isNaN(v) ? '—' : Number(v).toFixed(d);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- overview
+async function loadOverview() {
+  try {
+    OV = await (await fetch('/api/overview')).json();
+  } catch (e) { return; }
+  $('#device').textContent = 'cihaz: ' + (OV.device || '?');
+  renderKpis(); renderRuns(); renderChart(); renderEval(); fillGroupFilters();
+  const running = OV.runs.some(r => r.status === 'running');
+  clearTimeout(window._ovT);
+  window._ovT = setTimeout(loadOverview, running ? 15000 : 60000);
+}
+
+function renderKpis() {
+  const s = OV.splits || {};
+  const k = (v, l, sub) => `<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+  const sp = n => s[n] ? k(s[n].images, {train:'Eğitim',val:'Doğrulama',test:'Test'}[n] + ' resmi',
+      `${s[n].defective_images} hatalı · ${s[n].negative_images} normal · ${s[n].instances} hata bölgesi`) : '';
+  const ov = OV.overlap ? Object.values(OV.overlap).reduce((a, o) => a + o.by_id + o.by_hash, 0) : '—';
+  $('#kpis').innerHTML = sp('train') + sp('val') + sp('test') +
+    k(ov, 'Bölümler arası çakışma', 'aynı resim iki bölümde yok') +
+    k(OV.critical_errors ?? '—', 'Kritik veri hatası', 'etiket / dosya kontrolleri');
+}
+
+function statusBadge(r) {
+  if (!r.exists) return '<span class="badge b-none">Başlamadı</span>';
+  if (r.status === 'running') return '<span class="badge b-run">Eğitiliyor</span>';
+  if (r.status === 'completed') return '<span class="badge b-done">Tamamlandı</span>';
+  return `<span class="badge b-fail">${esc(r.status || 'bilinmiyor')}</span>`;
+}
+
+function renderRuns() {
+  $('#runs').innerHTML = OV.runs.map(r => {
+    const done = r.epochs_done || 0, tgt = r.epochs_target || 100;
+    const left = r.status === 'running' && r.median_epoch_s ? Math.round((tgt - done) * r.median_epoch_s / 60) : null;
+    return `<div class="card run">
+      <h3><span class="dot" style="background:${COLORS[r.key]}"></span>${esc(r.label)} ${statusBadge(r)}</h3>
+      <div class="bar"><i style="width:${Math.min(100, done / tgt * 100)}%"></i></div>
+      <div class="note">${done} / ${tgt} epoch${left !== null ? ` · tahmini kalan ~${left} dk (en fazla)` : ''}</div>
+      <div class="stats">
+        <div><span>En iyi epoch</span><br><b>${r.best ? r.best.epoch : '—'}</b></div>
+        <div><span>Medyan epoch süresi</span><br><b>${r.median_epoch_s ? r.median_epoch_s.toFixed(1) + ' sn' : '—'}</b></div>
+        <div><span>Val mask mAP50</span><br><b>${r.best ? fmt(r.best.mask_map50) : '—'}</b></div>
+        <div><span>Val mask mAP50-95</span><br><b>${r.best ? fmt(r.best.mask_map50_95) : '—'}</b></div>
+      </div></div>`;
+  }).join('');
+}
+
+function renderChart() {
+  const key = $('#metricSel').value, W = 900, H = 280, P = {l: 46, r: 14, t: 12, b: 30};
+  const series = OV.runs.filter(r => r.curves && r.curves[key]).map(r => ({k: r.key, x: r.curves.epoch, y: r.curves[key]}));
+  if (!series.length) { $('#chart').innerHTML = '<div class="empty">Henüz eğitim verisi yok.</div>'; return; }
+  const xmax = Math.max(100, ...series.flatMap(s => s.x));
+  const ys = series.flatMap(s => s.y).filter(v => v !== null && !Number.isNaN(v));
+  let ymin = Math.min(...ys), ymax = Math.max(...ys);
+  if (!key.includes('loss')) ymin = 0;
+  if (ymax === ymin) ymax = ymin + 1;
+  const pad = (ymax - ymin) * 0.06; ymax += pad;
+  const X = x => P.l + (x / xmax) * (W - P.l - P.r), Y = y => H - P.b - ((y - ymin) / (ymax - ymin)) * (H - P.t - P.b);
+  let g = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = ymin + (ymax - ymin) * i / 4, y = Y(v);
+    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${P.l - 6}" y="${y + 4}" text-anchor="end">${v.toFixed(2)}</text>`;
+  }
+  for (let e = 0; e <= xmax; e += 20) g += `<text x="${X(e)}" y="${H - 10}" text-anchor="middle">${e}</text>`;
+  const lines = series.map(s => {
+    const pts = s.x.map((x, i) => `${X(x).toFixed(1)},${Y(s.y[i]).toFixed(1)}`).join(' ');
+    const last = s.x.length - 1;
+    return `<polyline fill="none" stroke="${COLORS[s.k]}" stroke-width="2.2" stroke-linejoin="round" points="${pts}"/>
+            <circle cx="${X(s.x[last])}" cy="${Y(s.y[last])}" r="3.5" fill="${COLORS[s.k]}"/>`;
+  }).join('');
+  $('#chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Eğitim grafiği">${g}${lines}
+    <text x="${W - P.r}" y="${H - 10}" text-anchor="end">epoch</text></svg>`;
+}
+$('#metricSel').onchange = renderChart;
+
+function renderEval() {
+  const ev = OV.evaluations || {};
+  const keys = ['yolo11n_seg', 'yolo26n_seg'].filter(k => ev[k]);
+  if (!keys.length) {
+    $('#evalbox').innerHTML = '<div class="empty">Test değerlendirmesi, iki modelin eğitimi bittikten sonra yapılacak. Sonuçlar burada otomatik görünecek.</div>';
+    return;
+  }
+  const rows = [
+    ['Mask Precision', e => e.metrics.mask_precision, 1, 4], ['Mask Recall', e => e.metrics.mask_recall, 1, 4],
+    ['Mask F1', e => e.metrics.mask_f1, 1, 4], ['Mask mAP50', e => e.metrics.mask_map50, 1, 4],
+    ['Mask mAP50-95', e => e.metrics.mask_map50_95, 1, 4],
+    ['Box Precision', e => e.metrics.box_precision, 1, 4], ['Box Recall', e => e.metrics.box_recall, 1, 4],
+    ['Box F1', e => e.metrics.box_f1, 1, 4], ['Box mAP50', e => e.metrics.box_map50, 1, 4],
+    ['Box mAP50-95', e => e.metrics.box_map50_95, 1, 4],
+    ['Çıkarım süresi (ms/resim, batch 1)', e => e.latency?.inference_ms, -1, 2],
+    ['Saf çıkarım FPS', e => e.latency?.pure_inference_fps, 1, 1],
+    ['Tüm işlem FPS (ön+çıkarım+son)', e => e.latency?.pipeline_fps, 1, 1],
+    ['Model boyutu (MB)', e => e.model_size_mb, -1, 2],
+    ['Tamamlanan epoch', e => e.training?.completed_epochs, 0, 0],
+  ];
+  const head = `<tr><th>Metrik</th>${keys.map(k => `<th><span class="dot" style="background:${COLORS[k]}"></span> ${k === 'yolo11n_seg' ? 'YOLO11n-seg' : 'YOLO26n-seg'}</th>`).join('')}</tr>`;
+  const body = rows.map(([name, get, dir, d]) => {
+    const vals = keys.map(k => get(ev[k]));
+    let best = null;
+    if (dir && keys.length === 2 && vals.every(v => v !== null && v !== undefined) && vals[0] !== vals[1])
+      best = (dir > 0) === (vals[0] > vals[1]) ? 0 : 1;
+    return `<tr><td>${name}</td>${vals.map((v, i) => `<td class="${best === i ? 'win' : ''}">${fmt(v, d)}</td>`).join('')}</tr>`;
+  }).join('');
+  $('#evalbox').innerHTML = `<table>${head}${body}</table>
+    <div class="note" style="margin-top:10px">Yeşil = o metrikte daha iyi olan. Hız, bu bilgisayarın ekran kartında ölçüldü.</div>
+    ${OV.comparison_md ? `<details style="margin-top:12px"><summary>Karşılaştırma raporunun tamamı</summary><pre class="md">${esc(OV.comparison_md)}</pre></details>` : ''}`;
+}
+
+// ---------- live test
+function fillGroupFilters() {
+  if ($('#fGroup').options.length > 1 || !OV.patterns) return;
+  const groups = [...new Set(OV.patterns.map(p => p.group_id))];
+  $('#fGroup').innerHTML = '<option value="">Tüm gruplar</option>' + groups.map(g => `<option value="${g}">Grup ${g}</option>`).join('');
+  fillPatterns();
+}
+function fillPatterns() {
+  const g = $('#fGroup').value;
+  const pats = [];
+  (OV?.patterns || []).forEach(p => { if ((!g || p.group_id == g) && !pats.find(x => x.pattern_id === p.pattern_id)) pats.push(p); });
+  $('#fPattern').innerHTML = '<option value="">Tüm desenler</option>' + pats.map(p => `<option value="${p.pattern_id}">${esc(p.pattern_name)}</option>`).join('');
+}
+$('#fGroup').onchange = () => { fillPatterns(); loadImages(); };
+['#fSplit', '#fStatus', '#fPattern'].forEach(s => $(s).onchange = loadImages);
+
+async function loadImages() {
+  const q = new URLSearchParams({split: $('#fSplit').value, status: $('#fStatus').value, group: $('#fGroup').value, pattern: $('#fPattern').value});
+  const d = await (await fetch('/api/images?' + q)).json();
+  IMAGES = d.items;
+  $('#countNote').textContent = `${d.count} resim`;
+  const show = IMAGES.slice(0, 120);
+  $('#thumbs').innerHTML = show.map(it => `<button data-id="${it.image_id}" title="${it.image_id} · G${it.group_id} ${esc(it.pattern_name)}">
+      <img loading="lazy" src="/thumb/${d.split}/${it.image_id}.jpg" alt="">
+      <span class="tag ${it.defective ? '' : 'n'}">${it.defective ? 'HATA' : 'NORMAL'}</span></button>`).join('')
+    + (IMAGES.length > 120 ? `<div class="note" style="grid-column:1/-1">İlk 120 gösteriliyor — filtre ya da “Rastgele” kullanın.</div>` : '');
+  $('#thumbs').querySelectorAll('button').forEach(b => b.onclick = () => predict({image_id: b.dataset.id, split: d.split}, b));
+}
+$('#randBtn').onclick = () => {
+  if (!IMAGES.length) return;
+  const it = IMAGES[Math.floor(Math.random() * IMAGES.length)];
+  predict({image_id: it.image_id, split: $('#fSplit').value});
+};
+
+const conf = $('#conf');
+conf.oninput = () => $('#confV').textContent = Number(conf.value).toFixed(2);
+conf.onchange = () => current && predict(current);
+
+const drop = $('#drop'), file = $('#file');
+file.onchange = () => file.files[0] && readUpload(file.files[0]);
+['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => e.dataTransfer.files[0] && readUpload(e.dataTransfer.files[0]));
+function readUpload(f) {
+  const r = new FileReader();
+  r.onload = () => predict({upload: r.result, name: f.name});
+  r.readAsDataURL(f);
+}
+
+async function predict(src, btn) {
+  current = src;
+  document.querySelectorAll('.thumbs button').forEach(b => b.classList.toggle('sel', b === btn || b.dataset.id === src.image_id));
+  $('#info').innerHTML = '<span class="spinner"></span> Modeller çalışıyor…';
+  let d;
+  try {
+    const resp = await fetch('/api/predict', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({...src, conf: Number(conf.value)})});
+    d = await resp.json();
+    if (d.error) throw new Error(d.error);
+  } catch (e) { $('#info').innerHTML = `<span class="v-bad">Hata: ${esc(e.message)}</span>`; return; }
+  const m = d.meta;
+  $('#info').innerHTML = m
+    ? `<span>Resim <b>${m.image_id}</b> (${m.split})</span><span>Grup <b>${m.group_id}</b> · <b>${esc(m.pattern_name)}</b></span>
+       <span>Gerçek durum: <b>${m.defective ? `HATALI (${d.gt_instances} bölge)` : 'NORMAL'}</b></span><span>Eşik: <b>${d.conf}</b></span>`
+    : `<span>Yüklenen resim <b>${esc(src.name || '')}</b> · ${d.width}×${d.height}</span><span>Gerçek etiket yok</span><span>Eşik: <b>${d.conf}</b></span>`;
+  const card = (title, dot, img, inner) => `<div class="card res"><h4>${dot ? `<span class="dot" style="background:${dot}"></span>` : ''}${title}</h4>
+      ${img ? `<img src="${img}" alt="${esc(title)}" onclick="zoom(this.src)">` : ''}${inner || ''}</div>`;
+  let html = d.ground_truth ? card('Gerçek etiket', 'var(--gt)', d.ground_truth, `<div class="meta"><div><span>Hata bölgesi:</span> <b>${d.gt_instances}</b></div></div>`)
+                            : card('Orijinal resim', null, d.original, '');
+  html += d.models.map(mm => {
+    if (!mm.available) return card(mm.label, COLORS[mm.key], null, `<div class="empty">${esc(mm.message)}</div>`);
+    const vcls = !mm.verdict ? '' : mm.verdict.startsWith('Başarılı') || mm.verdict.startsWith('Doğru') ? 'v-ok' : mm.verdict.startsWith('Kısmen') ? 'v-mid' : 'v-bad';
+    const training = mm.training_status === 'running' ? `<div class="v-mid">⚠ Eğitim sürüyor (epoch ${mm.epochs_done}) — ara sonuç</div>` : '';
+    return card(mm.label, COLORS[mm.key], mm.image, `<div class="meta">
+        ${mm.verdict ? `<div class="verdict ${vcls}">${esc(mm.verdict)}</div>` : ''}
+        <div><span>Bulunan hata:</span> <b>${mm.instances}</b>${mm.confidences.length ? ` <span>(güven: ${mm.confidences.map(c => c.toFixed(2)).join(', ')})</span>` : ''}</div>
+        ${mm.mask_iou !== undefined ? `<div><span>Maske IoU:</span> <b>${fmt(mm.mask_iou, 3)}</b></div>` : ''}
+        <div><span>Çıkarım:</span> <b>${mm.speed_ms.inference} ms</b> <span>· toplam ${mm.wall_ms} ms</span></div>
+        ${training}</div>`);
+  }).join('');
+  $('#results').innerHTML = html;
+}
+
+// ---------- gallery
+async function loadGallery() {
+  const g = await (await fetch('/api/gallery')).json();
+  const fig = (grp, f) => `<figure onclick="zoom('/files/${grp}/${f}')"><img loading="lazy" src="/files/${grp}/${f}" alt=""><figcaption>${esc(f)}</figcaption></figure>`;
+  $('#galSamples').innerHTML = g.samples.length ? g.samples.map(f => fig('samples', f)).join('') : '<div class="card empty" style="grid-column:1/-1">Test örnekleri, değerlendirme bittikten sonra burada olacak.</div>';
+  $('#galOverlays').innerHTML = g.overlays.map(f => fig('overlays', f)).join('');
+}
+
+// ---------- lightbox
+function zoom(src) { const lb = $('#lightbox'); lb.querySelector('img').src = src; lb.classList.add('show'); }
+$('#lightbox').onclick = () => $('#lightbox').classList.remove('show');
+document.addEventListener('keydown', e => e.key === 'Escape' && $('#lightbox').classList.remove('show'));
+
+loadOverview().then(loadImages);
+</script>
+</body>
+</html>

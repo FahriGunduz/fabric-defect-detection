@@ -1,0 +1,26 @@
+# Fabric Defect Detection - base dependencies (Python 3.11)
+#
+# PyTorch (torch, torchvision) is intentionally NOT pinned here because the
+# correct build depends on the machine's GPU/CUDA. Install it FIRST, as
+# described in README.md, otherwise ultralytics pulls the CPU-only build.
+
+ultralytics==8.4.172
+
+opencv-python>=4.10,<5
+numpy>=1.26,<3
+
+pandas>=2.2,<3
+matplotlib>=3.9,<4
+scikit-learn>=1.5,<2
+
+albumentations>=2.0,<3
+PyYAML>=6.0,<7
+tqdm>=4.66,<5
+
+# HTTPS downloads via the OS certificate store (antivirus HTTPS inspection)
+truststore>=0.10
+
+# FABRIC AI web platform backend (webapp/backend)
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+python-multipart>=0.0.9
