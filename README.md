@@ -95,6 +95,19 @@ python src/training/train_segmentation.py --model yolo11n-seg.pt --data datasets
 Keep `ZJU_DATASET=full` set for training and evaluation too: the training gate reads
 the full profile's validation result and manifest.
 
+**Ready-made package (skip the steps above on the server).** The converted and
+validated full dataset (`zju_seg_full.zip`, 4.3 GB: `data/processed/zju-seg-full/`
+plus the selection/validation outputs the training gate needs) is on Google Drive:
+https://drive.google.com/drive/folders/1TGbskz10R4nn7pPU9gSxO43G0qEShfMB
+
+```bash
+pip install gdown
+gdown --folder https://drive.google.com/drive/folders/1TGbskz10R4nn7pPU9gSxO43G0qEShfMB
+unzip <downloaded-folder>/zju_seg_full.zip -d .   # run in the repository root
+export ZJU_DATASET=full
+python src/training/train_segmentation.py --model yolo11n-seg.pt --data datasets/zju_seg_full.yaml --name yolo11n_seg_full
+```
+
 ## Training
 
 Shared baseline configuration: `configs/segmentation_training.yaml` (seed 42,
