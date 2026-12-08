@@ -74,6 +74,27 @@ masks with a mean pixel IoU of 0.998 (see `outputs/dataset_validation/dataset_re
 Dataset YAML: `datasets/zju_seg.yaml` (`path` is relative to the repository root;
 the scripts always run Ultralytics from the root).
 
+### Full dataset (for server training)
+
+A second dataset profile uses every valid defective image instead of the subset:
+train = official ZJU *train* (all defective + the same number of normal images per
+pattern), val / test = official ZJU *test* split 50 / 50 (real defect/normal ratio).
+It is selected with the environment variable `ZJU_DATASET=full` and writes to its own
+folders (`outputs/dataset_selection_full/`, `outputs/dataset_validation_full/`,
+`data/processed/zju-seg-full/`), so the baseline above is untouched.
+
+```powershell
+python src/data/analyze_zju_dataset.py            # once, shared by both profiles
+python src/data/select_zju_full.py                # full manifest (seed 42)
+$env:ZJU_DATASET = "full"                         # Linux: export ZJU_DATASET=full
+python src/data/convert_masks_to_yolo_seg.py
+python src/data/validate_segmentation_dataset.py --data datasets/zju_seg_full.yaml
+python src/training/train_segmentation.py --model yolo11n-seg.pt --data datasets/zju_seg_full.yaml --name yolo11n_seg_full
+```
+
+Keep `ZJU_DATASET=full` set for training and evaluation too: the training gate reads
+the full profile's validation result and manifest.
+
 ## Training
 
 Shared baseline configuration: `configs/segmentation_training.yaml` (seed 42,
