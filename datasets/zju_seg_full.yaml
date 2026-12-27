@@ -1,0 +1,18 @@
+# ZJU-Leaper single-class fabric defect instance segmentation - FULL dataset (YOLO-seg format)
+#
+# Generated with the ZJU_DATASET=full profile from the manifest
+# outputs/dataset_selection_full/selected_dataset.csv (seed 42):
+#   train = official ZJU train: all defective images + 1:1 normal images
+#   val / test = official ZJU test split 50 / 50 (real defect/normal ratio)
+#
+# `path` is relative to the REPOSITORY ROOT (scripts run Ultralytics from there).
+# Normal (defect-free) images have empty label files = background images.
+
+path: data/processed/zju-seg-full
+
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: defect

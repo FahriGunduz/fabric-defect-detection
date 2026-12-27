@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -23,10 +24,18 @@ RAW_DIR_CANDIDATES = [
     PROJECT_ROOT / "Dataset",
 ]
 
-SELECTION_DIR = PROJECT_ROOT / "outputs" / "dataset_selection"
-VALIDATION_DIR = PROJECT_ROOT / "outputs" / "dataset_validation"
-PROCESSED_DIR = PROJECT_ROOT / "data" / "processed" / "zju-seg"
-METADATA_CSV = SELECTION_DIR / "zju_metadata.csv"
+# Dataset profile: unset = the 2000/300/500 baseline subset, ZJU_DATASET=full = the
+# full-dataset build (src/data/select_zju_full.py) with its own output folders.
+FULL_DATASET = os.environ.get("ZJU_DATASET", "").lower() == "full"
+_SUFFIX = "_full" if FULL_DATASET else ""
+
+# The raw-data analysis is profile-independent and always lives in the baseline folder.
+METADATA_CSV = PROJECT_ROOT / "outputs" / "dataset_selection" / "zju_metadata.csv"
+SELECTION_DIR = PROJECT_ROOT / "outputs" / f"dataset_selection{_SUFFIX}"
+VALIDATION_DIR = PROJECT_ROOT / "outputs" / f"dataset_validation{_SUFFIX}"
+PROCESSED_DIR = PROJECT_ROOT / "data" / "processed" / ("zju-seg-full" if FULL_DATASET else "zju-seg")
+# Small committed copy of the baseline manifest; the full manifest is not committed.
+COMMITTED_MANIFEST = None if FULL_DATASET else PROJECT_ROOT / "datasets" / "zju_seg_manifest.csv"
 MANIFEST_CSV = SELECTION_DIR / "selected_dataset.csv"
 CONVERSION_CSV = SELECTION_DIR / "conversion_per_image.csv"
 CONVERSION_JSON = SELECTION_DIR / "conversion_summary.json"

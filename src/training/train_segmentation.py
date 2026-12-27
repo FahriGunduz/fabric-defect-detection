@@ -1,8 +1,12 @@
 """Steps 14-16: train a YOLO segmentation model with the shared baseline config.
 
-Both YOLO11n-seg and YOLO26n-seg are trained with this script and the SAME
-configs/segmentation_training.yaml, dataset YAML, seed and augmentation policy.
+Every compared model (baseline: YOLO11n/YOLO26n-seg; full dataset: YOLOv8s/
+YOLO11s/YOLO26s-seg via train_all_models.py) is trained with this script and the
+SAME configs/segmentation_training.yaml, dataset YAML, seed and augmentation policy.
 Only train + val are used; the test split is never touched here.
+
+Early stopping: Ultralytics `patience` (val mask mAP stops improving) plus
+OverfitStopper (`overfit_patience`: val loss rising while train loss keeps falling).
 
 Examples (PowerShell, from the project root):
     python src/training/train_segmentation.py --model yolo11n-seg.pt `
@@ -46,11 +50,55 @@ TRAIN_KEYS = ("epochs", "imgsz", "batch", "workers", "patience", "optimizer", "l
               "cos_lr", "pretrained", "deterministic", "save", "save_period", "plots", "cache", "seed")
 
 
-def dataset_gate() -> dict:
+class OverfitStopper:
+    """Ultralytics callback that stops training once the model starts to overfit.
+
+    Overfitting = the validation loss has not reached a new minimum for `patience`
+    epochs while the training loss is still below its value at that minimum: the
+    model keeps fitting the training images but no longer generalises. This
+    complements Ultralytics' own `patience` (stop when val mask mAP stops
+    improving). best.pt is still selected by val fitness, so stopping never
+    discards the best weights.
+    """
+
+    def __init__(self, patience: int):
+        self.patience = patience
+        self.best_val = float("inf")
+        self.best_epoch = 0
+        self.train_at_best = float("inf")
+        self.reason: str | None = None
+
+    def __call__(self, trainer) -> None:
+        if self.patience <= 0 or trainer.stop or not trainer.tloss:
+            return
+        val_losses = [v for k, v in trainer.metrics.items() if k.startswith("val/") and k.endswith("loss")]
+        if not val_losses:
+            return
+        epoch = trainer.epoch + 1
+        val_loss = float(sum(val_losses))
+        train_loss = float(sum(trainer.tloss.values()))
+        if val_loss < self.best_val:
+            self.best_val, self.best_epoch, self.train_at_best = val_loss, epoch, train_loss
+            return
+        if epoch - self.best_epoch >= self.patience and train_loss < self.train_at_best:
+            self.reason = (f"overfitting: val loss has not improved for {epoch - self.best_epoch} epochs "
+                           f"(best {self.best_val:.4f} at epoch {self.best_epoch}, now {val_loss:.4f}) "
+                           f"while train loss kept falling ({self.train_at_best:.4f} -> {train_loss:.4f})")
+            print(f"\nEARLY STOP - {self.reason}")
+            trainer.stop = True
+
+
+def dataset_gate(data_yaml: Path) -> dict:
     """Refuse to train unless the dataset validation passed (fail-safe)."""
     if not VALIDATION_JSON.exists():
         sys.exit("Dataset has not been validated. Run src/data/validate_segmentation_dataset.py first.")
     val = json.loads(VALIDATION_JSON.read_text(encoding="utf-8"))
+    # The validation result must belong to the dataset being trained (ZJU_DATASET profile).
+    yaml_rel = data_yaml.relative_to(PROJECT_ROOT).as_posix() if data_yaml.is_relative_to(PROJECT_ROOT) \
+        else data_yaml.as_posix()
+    if val.get("dataset_yaml") != yaml_rel:
+        sys.exit(f"{VALIDATION_JSON.relative_to(PROJECT_ROOT)} validated '{val.get('dataset_yaml')}', not "
+                 f"'{yaml_rel}'. For datasets/zju_seg_full.yaml set ZJU_DATASET=full first.")
     if val["critical_errors"]:
         sys.exit("Dataset validation reported critical errors - training aborted:\n  "
                  + "\n  ".join(val["critical_errors"]))
@@ -80,7 +128,7 @@ def main() -> None:
     args = parser.parse_args()
 
     data_yaml = abs_path(args.data)
-    val_results = dataset_gate()
+    val_results = dataset_gate(data_yaml)
     torch = import_torch()
     import ultralytics
     from ultralytics import YOLO
@@ -137,11 +185,18 @@ def main() -> None:
     meta["hyperparameters"] = train_args
     meta.update({"epochs": args.epochs, "imgsz": args.imgsz, "batch": args.batch, "workers": args.workers,
                  "seed": args.seed, "optimizer": cfg["optimizer"], "lr0": cfg["lr0"],
-                 "weight_decay": cfg["weight_decay"], "patience": cfg["patience"]})
+                 "weight_decay": cfg["weight_decay"], "patience": cfg["patience"],
+                 "overfit_patience": cfg["overfit_patience"]})
     for key in ("epochs", "imgsz", "batch", "workers", "seed"):
         if getattr(args, key) != cfg[key]:
             print(f"NOTE: --{key}={getattr(args, key)} differs from the baseline config ({cfg[key]}). "
-                  "Use identical values for both models.")
+                  "Use identical values for all compared models.")
+    if "," in str(device) and cfg["overfit_patience"] > 0:
+        print("WARNING: multi-GPU (DDP) run - Ultralytics drops custom callbacks there, so the "
+              "overfitting stop is inactive; only `patience` applies.")
+
+    overfit = OverfitStopper(cfg["overfit_patience"])
+    model.add_callback("on_fit_epoch_end", overfit)
 
     start = time.time()
     meta["training_start"] = datetime.now(timezone.utc).isoformat()
@@ -180,12 +235,17 @@ def main() -> None:
                 meta["best_epoch_by_val_mask_map50_95"] = int(best["epoch"])
                 meta["best_val_mask_map50_95"] = float(best[fit_col])
             meta["early_stopped"] = meta["completed_epochs"] < args.epochs
+            meta["stop_reason"] = overfit.reason or (
+                f"patience: val mask mAP did not improve for {cfg['patience']} epochs"
+                if meta["early_stopped"] and meta["status"] == "completed" else None)
         for kind in ("best", "last"):
             ckpt = run_dir / "weights" / f"{kind}.pt"
             meta[f"{kind}_checkpoint"] = str(ckpt.relative_to(PROJECT_ROOT)) if ckpt.exists() else None
         write_metadata(meta_path, meta)
         print(f"Status: {meta['status']}  duration: {meta['duration_hms']}  "
               f"epochs: {meta.get('completed_epochs')}  best: {meta.get('best_checkpoint')}")
+        if meta.get("stop_reason"):
+            print(f"Stop reason: {meta['stop_reason']}")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 """Steps 8-9, 11, 13: validate the processed YOLO-seg dataset before any training.
 
 Checks
-  image / label / negative counts per split (expected 2000 / 300 / 500)
+  image / label / negative counts per split (expected = the manifest's split sizes)
   label format: class IDs, coordinate range, polygons with >= 3 points, parse errors
   missing images, missing labels, orphan labels, unreadable images
   duplicate filenames and duplicate image hashes (within and across splits)
@@ -36,6 +36,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from zju_common import (  # noqa: E402
+    COMMITTED_MANIFEST,
     CONVERSION_JSON,
     MANIFEST_CSV,
     PROJECT_ROOT,
@@ -49,7 +50,6 @@ from zju_common import (  # noqa: E402
     write_json,
 )
 
-EXPECTED = {"train": 2000, "val": 300, "test": 500}
 IMG_EXTS = {".jpg", ".jpeg", ".png", ".bmp"}
 
 
@@ -132,12 +132,13 @@ def main() -> None:
     if cfg.get("names") not in ({0: "defect"}, ["defect"]):
         critical.append(f"dataset YAML names must be {{0: defect}}, got {cfg.get('names')}")
 
-    committed = PROJECT_ROOT / "datasets" / "zju_seg_manifest.csv"
+    committed = COMMITTED_MANIFEST
     if not MANIFEST_CSV.exists():
         sys.exit(f"{rel(MANIFEST_CSV)} not found - run the selection step (or unpack the dataset package).")
-    if committed.exists() and sha1_file(committed) != sha1_file(MANIFEST_CSV):
+    if committed is not None and committed.exists() and sha1_file(committed) != sha1_file(MANIFEST_CSV):
         critical.append(f"{rel(MANIFEST_CSV)} differs from the committed {rel(committed)}")
     manifest = pd.read_csv(MANIFEST_CSV, dtype={"image_id": str}).set_index("image_id")
+    expected = {s: int((manifest.split == s).sum()) for s in SPLITS}
     per_split: dict[str, dict] = {}
     ids_by_split: dict[str, set[str]] = {}
     hash_by_split: dict[str, dict[str, str]] = {}
@@ -196,8 +197,8 @@ def main() -> None:
             critical.append(f"{split}: {stats['orphan_labels']} label files without an image")
         if stats["duplicate_filenames"]:
             critical.append(f"{split}: duplicate filenames")
-        if len(images) != EXPECTED[split]:
-            warnings.append(f"{split}: {len(images)} images, expected {EXPECTED[split]}")
+        if len(images) != expected[split]:
+            critical.append(f"{split}: {len(images)} images, manifest lists {expected[split]}")
         per_split[split] = stats
         ids_by_split[split] = set(img_stems)
         hash_by_split[split] = hashes
@@ -222,7 +223,7 @@ def main() -> None:
     elif loader["status"] == "skipped":
         warnings.append(f"Ultralytics loader check skipped: {loader['reason']}")
 
-    results = {"dataset_yaml": rel(yaml_path), "dataset_root": rel(root), "expected": EXPECTED,
+    results = {"dataset_yaml": rel(yaml_path), "dataset_root": rel(root), "expected": expected,
                "splits": per_split, "split_overlap": overlap, "label_problems": label_problems[:200],
                "ultralytics_loader_check": loader, "critical_errors": critical, "warnings": warnings}
     write_json(VALIDATION_DIR / "validation_results.json", results)

@@ -24,8 +24,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = PROJECT_ROOT / "configs" / "segmentation_training.yaml"
 RUNS_DIR = PROJECT_ROOT / "runs" / "segment"
 MODELS_DIR = PROJECT_ROOT / "models"
-MANIFEST_CSV = PROJECT_ROOT / "outputs" / "dataset_selection" / "selected_dataset.csv"
-VALIDATION_JSON = PROJECT_ROOT / "outputs" / "dataset_validation" / "validation_results.json"
+# Same dataset profile switch as src/data/zju_common.py (ZJU_DATASET=full).
+_SUFFIX = "_full" if os.environ.get("ZJU_DATASET", "").lower() == "full" else ""
+MANIFEST_CSV = PROJECT_ROOT / "outputs" / f"dataset_selection{_SUFFIX}" / "selected_dataset.csv"
+VALIDATION_JSON = PROJECT_ROOT / "outputs" / f"dataset_validation{_SUFFIX}" / "validation_results.json"
 
 
 def abs_path(path: str | Path) -> Path:
