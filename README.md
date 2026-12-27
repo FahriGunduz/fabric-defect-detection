@@ -105,8 +105,28 @@ pip install gdown
 gdown --folder https://drive.google.com/drive/folders/1TGbskz10R4nn7pPU9gSxO43G0qEShfMB
 unzip <downloaded-folder>/zju_seg_full.zip -d .   # run in the repository root
 export ZJU_DATASET=full
-python src/training/train_segmentation.py --model yolo11n-seg.pt --data datasets/zju_seg_full.yaml --name yolo11n_seg_full
+python src/training/train_all_models.py --batch 32 --workers 8   # see below
 ```
+
+### Training the three compared models (full dataset)
+
+`src/training/train_all_models.py` trains **YOLOv8s-seg, YOLO11s-seg and YOLO26s-seg**
+one after another with identical settings (`configs/segmentation_training.yaml`,
+same dataset, seed and stopping rules) into `runs/segment/<model>_full/`. Completed
+runs are skipped, interrupted runs resume from `last.pt`, and a failing model does
+not stop the others. Extra arguments (`--batch`, `--workers`, `--device`) go to every
+model; pick `--batch` for the server GPU's memory. `--models yolo26s_seg` trains one.
+
+Two early-stopping rules protect against overfitting:
+
+- `patience: 20` (Ultralytics): stop when val mask mAP50-95 has not improved for 20 epochs.
+- `overfit_patience: 10` (`OverfitStopper` in `train_segmentation.py`): stop when the
+  validation loss has not reached a new minimum for 10 epochs **while the training
+  loss keeps falling**, the classic overfitting signature. Single-GPU only:
+  Ultralytics drops custom callbacks in multi-GPU (DDP) runs.
+
+`best.pt` is always the epoch with the best val fitness, so stopping never loses the
+best weights. The stop reason is written to `experiment_metadata.json` (`stop_reason`).
 
 ## Training
 

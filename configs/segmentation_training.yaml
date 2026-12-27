@@ -12,7 +12,13 @@ imgsz: 640
 batch: 8
 workers: 2
 
-patience: 20
+patience: 20          # Ultralytics: stop when val mask mAP has not improved for 20 epochs
+
+# Overfitting stop (src/training/train_segmentation.py, OverfitStopper): stop when
+# the validation loss has not reached a new minimum for this many epochs while the
+# training loss keeps falling. 0 disables it. Single-GPU runs only (Ultralytics
+# drops custom callbacks in multi-GPU DDP runs; patience above still applies).
+overfit_patience: 10
 
 optimizer: AdamW
 lr0: 0.001
